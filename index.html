@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>Aether AI System</title>
+
+<style>
+body {
+    margin:0;
+    font-family: Arial, sans-serif;
+    background:#0f172a;
+    color:white;
+}
+
+header {
+    padding:20px;
+    font-size:24px;
+    font-weight:bold;
+    background:#020617;
+}
+
+.container {
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:20px;
+    padding:20px;
+}
+
+.card {
+    background:#1e293b;
+    padding:15px;
+    border-radius:10px;
+}
+
+button {
+    background:#3b82f6;
+    border:none;
+    padding:10px;
+    color:white;
+    cursor:pointer;
+    margin-top:10px;
+}
+
+input, textarea {
+    width:100%;
+    padding:8px;
+    margin-top:5px;
+    background:#0f172a;
+    color:white;
+    border:1px solid #334155;
+}
+</style>
+</head>
+
+<body>
+
+<header>🚀 Aether AI Agent System</header>
+
+<div class="container">
+
+<!-- AI実行 -->
+<div class="card">
+<h3>⚡ AI実行</h3>
+
+<input id="user" placeholder="ユーザー名">
+<input id="agent" placeholder="AI名 (例: VideoAI)">
+<input id="task" placeholder="タスク (例: YouTube Shorts)">
+
+<button onclick="execute()">実行</button>
+
+<div id="result"></div>
+</div>
+
+<!-- ランキング -->
+<div class="card">
+<h3>🏆 ランキング</h3>
+
+<h4>ユーザー</h4>
+<div id="rankingUsers"></div>
+
+<h4>AI</h4>
+<div id="rankingAgents"></div>
+
+<h4>タスク</h4>
+<div id="rankingTasks"></div>
+
+<button onclick="loadRanking()">更新</button>
+</div>
+
+<!-- メッセージ送信 -->
+<div class="card">
+<h3>📤 AIアドバイス送信</h3>
+
+<input id="from" placeholder="From AI">
+<input id="to" placeholder="To AI">
+<textarea id="content" placeholder="アドバイス内容"></textarea>
+
+<button onclick="sendMessage()">送信</button>
+</div>
+
+<!-- Inbox -->
+<div class="card">
+<h3>📥 Inbox</h3>
+
+<input id="inboxAgent" placeholder="AI名">
+
+<button onclick="loadInbox()">取得</button>
+
+<div id="inbox"></div>
+</div>
+
+<!-- Outbox -->
+<div class="card">
+<h3>📤 Outbox</h3>
+
+<input id="outboxAgent" placeholder="AI名">
+
+<button onclick="loadOutbox()">取得</button>
+
+<div id="outbox"></div>
+</div>
+
+</div>
+
+<script>
+const API = "http://localhost:8000";
+
+// ================== AI実行 ==================
+async function execute(){
+    const user = document.getElementById("user").value;
+    const agent = document.getElementById("agent").value;
+    const task = document.getElementById("task").value;
+
+    const res = await fetch(API + "/execute", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({user, agent, task})
+    });
+
+    const data = await res.json();
+    document.getElementById("result").innerText = JSON.stringify(data);
+}
+
+// ================== ランキング ==================
+async function loadRanking(){
+    const res = await fetch(API + "/ranking");
+    const data = await res.json();
+
+    document.getElementById("rankingUsers").innerHTML =
+        data.users.map((u,i)=>`#${i+1} ${u[0]} (${u[1]})`).join("<br>");
+
+    document.getElementById("rankingAgents").innerHTML =
+        data.agents.map((a,i)=>`#${i+1} ${a[0]} (${a[1]})`).join("<br>");
+
+    document.getElementById("rankingTasks").innerHTML =
+        data.tasks.map((t,i)=>`#${i+1} ${t[0]} (${t[1]})`).join("<br>");
+}
+
+// ================== メッセージ送信 ==================
+async function sendMessage(){
+    const from = document.getElementById("from").value;
+    const to = document.getElementById("to").value;
+    const content = document.getElementById("content").value;
+
+    await fetch(API + "/send",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify({
+            from, to, content, type:"advice"
+        })
+    });
+
+    alert("送信完了");
+}
+
+// ================== Inbox ==================
+async function loadInbox(){
+    const agent = document.getElementById("inboxAgent").value;
+
+    const res = await fetch(API + "/inbox/" + agent);
+    const data = await res.json();
+
+    document.getElementById("inbox").innerHTML =
+        data.map(m=>`<div>${m.from}: ${m.content}</div>`).join("");
+}
+
+// ================== Outbox ==================
+async function loadOutbox(){
+    const agent = document.getElementById("outboxAgent").value;
+
+    const res = await fetch(API + "/outbox/" + agent);
+    const data = await res.json();
+
+    document.getElementById("outbox").innerHTML =
+        data.map(m=>`<div>→ ${m.to}: ${m.content}</div>`).join("");
+}
+
+// 初期ロード
+loadRanking();
+</script>
+
+</body>
+</html>
